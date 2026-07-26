@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatSharedModule } from '../../mat-shared/mat-shared.module';
+import { MATERIAL_MODULES } from '../../mat-shared/mat-shared.module';
 
 @Component({
   selector: 'app-footer',
-  imports: [CommonModule, MatSharedModule],
+  imports: [CommonModule, ...MATERIAL_MODULES],
   templateUrl: './footer.component.html',
   styleUrl: './footer.component.scss'
 })

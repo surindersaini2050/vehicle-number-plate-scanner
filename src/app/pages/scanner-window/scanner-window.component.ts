@@ -2,13 +2,17 @@ import { Observable, Subject } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { Component, HostListener } from '@angular/core';
 import { CommonModule, UpperCasePipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { OcrService } from '../../common/services/ocr.service';
+import { PdfService } from '../../common/services/pdf.service';
+import { VehicleDataService } from '../../common/services/vehicle-data.service';
+import { SnackbarService } from '../../common/services/snackbar.service';
 import { WebcamImage, WebcamInitError, WebcamModule } from 'ngx-webcam';
-import { MatSharedModule } from '../../common/mat-shared/mat-shared.module';
+import { MATERIAL_MODULES } from '../../common/mat-shared/mat-shared.module';
 
 @Component({
   selector: 'app-scanner-window',
-  imports: [CommonModule, MatSharedModule, FormsModule, WebcamModule],
+  imports: [CommonModule, FormsModule, WebcamModule, ...MATERIAL_MODULES],
   templateUrl: './scanner-window.component.html',
   styleUrl: './scanner-window.component.scss',
   providers: [UpperCasePipe]
@@ -21,17 +25,22 @@ export class ScannerWindowComponent {
   trigger = new Subject<void>();
   webcamHeight: number = 0;
   webcamWidth: number = 0;
+  isProcessing: boolean = false;
 
   constructor(
     private upperCasePipe: UpperCasePipe,
-    private ocrService: OcrService
+    private ocrService: OcrService,
+    private pdfService: PdfService,
+    private vehicleDataService: VehicleDataService,
+    private snackbarService: SnackbarService,
+    private router: Router
   ) { }
 
   ngOnInit(): void {
     this.adjustWebcamSize();
   }
 
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   adjustWebcamSize(): void {
     if (window.innerWidth <= 768) {
       this.webcamHeight = 250;
@@ -69,35 +78,117 @@ export class ScannerWindowComponent {
     return new Blob([uintArray], { type: mimeString });
   }
 
-  submit() {
+  async submit() {
+    if (this.isProcessing) {
+      return;
+    }
+
     if (!this.vehicleNumber) {
       if (this.openCamera && !this.webcamImage) {
+        // Capture image
         this.trigger.next();
         this.openCamera = false;
-      } else {
-        const imageDataUrl = this.webcamImage?.imageAsDataUrl;
-        if (imageDataUrl) {
+      } else if (this.webcamImage) {
+        // Process OCR
+        this.isProcessing = true;
+        const imageDataUrl = this.webcamImage.imageAsDataUrl;
+        
+        try {
           const imageBlob = this.convertDataURLToBlob(imageDataUrl);
-          this.ocrService.performOCR(imageBlob).then(text => {
-            this.vehicleNumber = text;
-          }).catch(error => {
-            console.error('OCR failed', error);
-          });
-          this.webcamImage = null;
-          this.openCamera = false;
+          const text = await this.ocrService.performOCR(imageBlob);
+          
+          // Check if we got any text
+          if (text && text.trim().length > 0) {
+            this.vehicleNumber = this.upperCasePipe.transform(text.trim());
+            
+            // Show message based on text length
+            if (text.length < 8) {
+              this.snackbarService.openSnackBar(
+                'Partial text extracted. Please verify and correct if needed.',
+                5,
+                'center',
+                'top'
+              );
+            } else {
+              this.snackbarService.openSnackBar(
+                'Text extracted successfully! Please verify before saving.',
+                3,
+                'center',
+                'top'
+              );
+            }
+          } else {
+            // No text extracted
+            this.snackbarService.openSnackBar(
+              'Could not extract text from image. Please enter manually.',
+              5,
+              'center',
+              'top'
+            );
+            // Keep the image so user can see what was captured
+          }
+        } catch (error) {
+          console.error('OCR failed', error);
+          this.snackbarService.openSnackBar(
+            'OCR processing failed. Please try again with better lighting or enter manually.',
+            5,
+            'center',
+            'top'
+          );
+        } finally {
+          this.isProcessing = false;
         }
       }
     } else {
-      this.vehicleNumber = this.upperCasePipe.transform(this.vehicleNumber);
+      // Generate PDF and save
+      await this.generateAndSavePdf();
+    }
+  }
+
+  async generateAndSavePdf() {
+    this.isProcessing = true;
+    
+    try {
+      const vehicleNumberFormatted = this.upperCasePipe.transform(this.vehicleNumber);
+      const imageDataUrl = this.webcamImage?.imageAsDataUrl;
+
+      // Generate PDF
+      const pdfBlob = await this.pdfService.generateVehiclePdf(vehicleNumberFormatted, imageDataUrl);
+
+      // Download PDF
+      this.pdfService.downloadPdf(pdfBlob, vehicleNumberFormatted);
+
+      // Save to data service
+      this.vehicleDataService.addEntry(vehicleNumberFormatted, imageDataUrl);
+
+      // Show success message
+      this.snackbarService.openSnackBar('PDF generated and entry saved successfully!', 3, 'center', 'top');
+
+      // Reset form
       this.vehicleNumber = '';
+      this.webcamImage = null;
+      this.openCamera = false;
+
+      // Optional: Navigate to scanned list after a short delay
+      setTimeout(() => {
+        this.router.navigate(['/scanned-list']);
+      }, 2000);
+
+    } catch (error) {
+      console.error('PDF generation failed', error);
+      this.snackbarService.openSnackBar('Failed to generate PDF. Please try again.', 5, 'center', 'top');
+    } finally {
+      this.isProcessing = false;
     }
   }
 
   handleInitError(error: WebcamInitError): void {
     if (error.mediaStreamError && error.mediaStreamError.name === "NotAllowedError") {
       console.warn("Camera access was not allowed by user!");
+      this.snackbarService.openSnackBar('Camera access denied. Please grant permission.', 5, 'center', 'top');
     } else {
       console.warn("Camera initialization fails for some reason,");
+      this.snackbarService.openSnackBar('Camera initialization failed. Please try again.', 5, 'center', 'top');
     }
     this.openCamera = false;
   }

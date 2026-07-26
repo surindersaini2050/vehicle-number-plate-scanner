@@ -24,13 +24,14 @@
                     <strong class="or">OR</strong>
                 </div>
                 <div class="w-100 flex align-items-center justify-content-center {{openCamera ? 'mt-3': 'mt-5'}}">
-                    <button *ngIf="!vehicleNumber" mat-fab extended (click)="onOffCamera()">
+                    <button *ngIf="!vehicleNumber" mat-fab extended (click)="onOffCamera()" [disabled]="isProcessing">
                         <mat-icon>{{openCamera ? 'not_interested' : 'photo_camera'}}</mat-icon> {{webcamImage ? 'Re-Capture': openCamera ? 'Turn Off Camera' : 'Turn On Camera' }}
                     </button>
                     <button [class.ml-3]="!vehicleNumber" *ngIf="vehicleNumber || openCamera || webcamImage" mat-fab extended
-                        (click)="submit()">
-                        <mat-icon>{{vehicleNumber || webcamImage ? 'picture_as_pdf' : 'photo_camera'}}</mat-icon>
-                        {{vehicleNumber || webcamImage ? 'Save As Pdf' : 'Capture'}}
+                        (click)="submit()" [disabled]="isProcessing">
+                        <mat-spinner *ngIf="isProcessing" diameter="20" style="display: inline-block; margin-right: 8px;"></mat-spinner>
+                        <mat-icon *ngIf="!isProcessing">{{vehicleNumber || webcamImage ? 'picture_as_pdf' : 'photo_camera'}}</mat-icon>
+                        {{isProcessing ? 'Processing...' : (vehicleNumber || webcamImage ? 'Save As Pdf' : 'Capture')}}
                     </button>
                 </div>
             </div>

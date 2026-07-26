@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { MatSharedModule } from '../../mat-shared/mat-shared.module';
+import { MATERIAL_MODULES } from '../../mat-shared/mat-shared.module';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 
 @Component({
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
-  imports: [CommonModule, MatSharedModule],
+  imports: [CommonModule, ...MATERIAL_MODULES],
 })
 export class HeaderComponent implements OnInit {
   @Input() parentRef: any;
