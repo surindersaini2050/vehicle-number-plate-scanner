@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnInit, signal } from "@angular/core";
+import { Component, OnInit, signal, ChangeDetectionStrategy } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { MATERIAL_MODULES } from "../../common/mat-shared/mat-shared.module";
 import { VehicleDataService, VehicleEntry } from "../../common/services/vehicle-data.service";
@@ -10,6 +10,7 @@ import { SnackbarService } from "../../common/services/snackbar.service";
   selector: 'app-dashboard',
   imports: [CommonModule, RouterLink, ...MATERIAL_MODULES],
   templateUrl: './dashboard.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dashboard.component.scss'
 })
 export class DashboardComponent implements OnInit {

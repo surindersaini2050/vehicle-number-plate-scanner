@@ -1,6 +1,6 @@
 import { Observable, Subject } from 'rxjs';
 import { FormsModule } from '@angular/forms';
-import { Component, HostListener } from '@angular/core';
+import { Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { OcrService } from '../../common/services/ocr.service';
@@ -15,6 +15,7 @@ import { MATERIAL_MODULES } from '../../common/mat-shared/mat-shared.module';
   imports: [CommonModule, FormsModule, WebcamModule, ...MATERIAL_MODULES],
   templateUrl: './scanner-window.component.html',
   styleUrl: './scanner-window.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [UpperCasePipe]
 })
 export class ScannerWindowComponent {
