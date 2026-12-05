@@ -10,6 +10,7 @@
   },
   "private": true,
   "dependencies": {
+<<<<<<< HEAD
     "@angular/animations": "^22.3.2",
     "@angular/cdk": "^22.3.2",
     "@angular/common": "^22.3.2",
@@ -21,6 +22,19 @@
     "@angular/platform-browser-dynamic": "^22.3.2",
     "@angular/router": "^22.3.2",
     "jspdf": "^2.5.2",
+=======
+    "@angular/animations": "^19.0.0",
+    "@angular/cdk": "^19.0.0",
+    "@angular/common": "^19.0.0",
+    "@angular/compiler": "^19.0.0",
+    "@angular/core": "^19.0.0",
+    "@angular/forms": "^19.0.0",
+    "@angular/material": "^19.0.0",
+    "@angular/platform-browser": "^19.0.0",
+    "@angular/platform-browser-dynamic": "^19.0.0",
+    "@angular/router": "^19.0.0",
+    "jspdf": "^4.2.1",
+>>>>>>> 67a70b41aff53d68b859e9a92e96e7c13120dfc5
     "ngx-webcam": "^0.4.1",
     "rxjs": "~7.8.0",
     "tesseract.js": "^5.1.1",
